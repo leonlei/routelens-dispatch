@@ -1,0 +1,22 @@
+{
+  "name": "routelens-dispatch",
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "description": "Replay a delivery audit from three read-only policy pages",
+  "scripts": {
+    "test": "node --test check.test.js && node replay.mjs",
+    "replay": "node replay.mjs"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "dependencies": {
+    "@knolo/box": "0.1.2",
+    "@knolo/cli": "6.2.11",
+    "@knolo/core": "6.2.4",
+    "@knolo/exchange": "0.1.1",
+    "@knolo/mcp": "0.2.4",
+    "@knolo/tools": "0.2.2"
+  }
+}

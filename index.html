@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'; connect-src 'none'">
+<meta name="description" content="Check a proposed two-van route against the order list, payload limits and a minimum saving. The example and the calculator run locally.">
+<title>RouteLens | Dispatch audit</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#142e40;--sub:#496173;--muted:#607689;--edge:#d6e0e5;--one:#007b74;--two:#644ac4;--warn:#aa3b11;--wash:#ffebdf;--good:#00665a;--tint:#d9f8ed;font-family:"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+body{margin:0;background:#f3f6f8;font-size:15px}
+main{max-width:1264px;width:92%;margin:auto;padding-bottom:24px}
+header,.identity,.actions,.switch,.legend,.key,.caption,.tripline,.metric,footer,.dialoghead,.load>div,.triphead{display:flex;align-items:center}
+header,.switch,.caption,.metric,footer,.dialoghead,.load>div,.triphead{justify-content:space-between}
+header{padding:25px 0 22px;gap:15px;border-bottom:1px solid var(--edge)}
+.identity{gap:12px}.identity span{margin-left:6px;padding:1px 0 1px 18px;border-left:1px solid #c2cfd7;font-size:16px;font-weight:500;color:var(--sub)}
+h1,h2,h3,dl,p,dd{margin:0}h1{font-size:27px;letter-spacing:-1.3px;font-weight:700}
+button,textarea{font:inherit;color:inherit}
+button,summary,label[for],.legend label,input{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button{background:white;border:1px solid #cbd8df;border-radius:9px;display:inline-flex;justify-content:center;align-items:center;gap:8px;padding:0 16px;min-height:41px;font-weight:630;font-size:14px;transition:background .12s ease}
+button[hidden]{display:none}
+button:hover{background:#e8eff3}button:active{background:#d8e5ed}
+button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button.strong{background:var(--ink);border-color:var(--ink);color:white}
+button.strong:hover{background:#2c4f67}
+.actions{gap:10px}
+:focus-visible{outline:3px solid #1378d9;outline-offset:3px}
+.switch{margin:22px 0 18px;gap:8px}
+#choices{display:flex;gap:4px;padding:4px;background:#e3eaf0;border-radius:12px}
+#choices button{border:0;min-height:36px;padding:0 16px;color:var(--sub);background:transparent}
+#choices button[aria-pressed=true]{background:white;color:var(--ink);box-shadow:0 1px 3px #19374520,0 0 0 1px #32496308}
+#choices button[aria-pressed=false]:hover{background:#f2f6fa}
+#dataset{font-size:14px;font-weight:550;color:var(--sub)}
+.sheet{background:#fff;border:1px solid #cddbe2;border-radius:20px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.78fr) minmax(366px,1fr);grid-template-rows:auto auto 1fr;box-shadow:0 6px 15px #10334d06}
+.plot{grid-row:1/3;grid-column:1;min-width:0;background:#eef5f6;display:flex;flex-direction:column;justify-content:center;position:relative}
+.legend,.caption{position:relative;padding:20px 26px 0;gap:19px;font-size:14px;line-height:1.25}
+.key{gap:7px;color:var(--one);font-weight:650}
+.key i{width:22px;height:4px;border-radius:7px;background:currentColor}
+.key.second,.two .van{color:var(--two)}
+.legend label{display:flex;align-items:center;gap:6px;margin-left:auto;font-weight:550;color:#415766;padding:3px 0}
+input{accent-color:var(--ink);width:16px;height:16px;margin:0}
+#map{margin:2px 0;display:flex;flex:1;align-items:center}
+#map svg{width:100%;height:auto;display:block;overflow:visible}
+.caption{color:var(--sub);padding:2px 26px 20px;font-size:13px;font-weight:530}
+#mapnote{text-align:right}#scale{flex-shrink:0}
+#scale:before{content:"";display:inline-block;height:10px;width:10px;border:1px solid #678492;margin-right:6px;vertical-align:-1px}
+.trips{grid-column:1;grid-row:3;min-width:0;border-top:1px solid var(--edge);padding:0 28px;display:flex;flex-direction:column;justify-content:center}
+.trip{padding:15px 0;min-width:0}
+.trip+.trip{border-top:1px solid #e2e9ed}
+.triphead{gap:14px}.triphead strong{font-size:15px}
+.tripline{flex-wrap:wrap;gap:5px 8px;margin-top:7px;line-height:1.6;font-weight:620;font-size:14px;overflow-wrap:anywhere}
+.tripline span{max-width:100%}.tripline i{font-style:normal;color:#8097a6;font-weight:500}
+.tripline .hub{color:var(--sub);font-weight:450}
+.tripline b{background:var(--wash);color:var(--warn);border-radius:4px;padding:0 5px}
+.triphead>span{font-size:14px;color:var(--sub)}
+.van{color:var(--one)}
+.diagnosis,.facts{grid-column:2;border-left:1px solid var(--edge);padding:30px clamp(24px,2.65vw,42px)}
+.diagnosis{grid-row:1;align-self:stretch;padding-bottom:0}
+#flag{display:inline-flex;align-items:center;gap:7px;background:var(--wash);font-size:14px;font-weight:670;line-height:1;padding:7px 11px;border-radius:8px;color:var(--warn)}
+#flag.ok{color:var(--good);background:var(--tint)}
+#flag svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h2{font-size:clamp(31px,2.85vw,44px);font-weight:700;line-height:1.13;letter-spacing:-.052em;margin:16px 0 12px;max-width:18ch;overflow-wrap:anywhere;text-wrap:balance}
+p{line-height:1.55;color:var(--sub);overflow-wrap:anywhere}
+#message{font-size:16px}
+#fix{margin-top:17px;color:#11465d;background:#eff6fa;border-color:#ccdee7;font-size:14px;min-height:39px}
+#fix:hover{background:#ddeff6}
+.facts{grid-row:2/4;min-width:0;padding-top:25px;display:flex;flex-direction:column;justify-content:flex-end}
+h3{font-weight:650;font-size:18px;letter-spacing:-.55px;margin-bottom:6px;border-top:1px solid var(--edge);padding-top:20px}
+.metric{gap:12px;padding:7px 0;line-height:1.4;color:var(--sub)}
+dd{color:var(--ink);font-weight:640;text-align:right}
+.warn,.metric .warn{color:var(--warn)}
+#loads{border-top:1px solid var(--edge);margin-top:13px}
+.load{padding-top:15px;font-size:14px;font-weight:560}
+.bar{display:flex;gap:3px;margin-top:7px}
+.bar i{flex:1;height:8px;background:#e0e9ed;border-radius:2px}
+.bar i.full{background:var(--one)}
+.two .bar i.full{background:var(--two)}
+.load.warn .bar i.full{background:#d45721}
+#method{font-size:15px;margin-top:18px;border-bottom:1px solid var(--edge);padding-bottom:15px}
+summary{font-weight:630;padding:9px 0;width:fit-content}
+.inside{max-width:84ch}.inside p,.inside li{line-height:1.55;margin-bottom:12px;color:var(--sub)}.inside ol{padding-left:22px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:white;line-height:1.5;padding:18px;border-radius:9px}
+footer{color:#536978;font-size:13px;padding:16px 0;gap:8px;flex-wrap:wrap}
+dialog{padding:0;border:none;border-radius:17px;width:min(680px,94vw);max-height:92dvh;color:inherit}
+form{padding:26px}
+.dialoghead h2{margin:0;font-size:28px}
+#close{font-size:26px;font-weight:450;min-height:36px;padding:0;width:36px}
+dialog::backdrop{background:#09223988}
+form p{margin:12px 0}
+form label{font-weight:620}
+textarea{width:100%;font:14px/1.45 ui-monospace,monospace;padding:14px;border-radius:8px;border:1px solid #99adbb;resize:vertical;height:35vh;margin:8px 0 0}
+form .actions{justify-content:flex-end}
+#error{color:#9f360e;font-weight:600}
+@media(max-width:1030px){
+  main{width:94%}.sheet{grid-template-columns:minmax(0,1fr) 350px}
+  .diagnosis,.facts{padding-left:22px;padding-right:22px}
+  .trips{padding:0 20px}.caption,.legend{padding-inline:18px}
+  #message{font-size:15px}.metric{font-size:14px}
+}
+@media(max-width:840px){
+  main{width:min(93%,690px)}
+  .sheet{display:flex;flex-direction:column;border-radius:16px}
+  .identity span{display:none}.diagnosis,.facts{border-left:none;padding:22px}
+  .diagnosis{order:-1}.plot{border-top:1px solid var(--edge)}.facts{padding-top:0}
+  .trips{padding:0 22px}.trip{padding:13px 0}
+  h2{max-width:none;font-size:29px;margin:10px 0}
+  .switch{margin:16px 0}#dataset{font-size:13px}header{padding:18px 0}
+  h3{padding-top:15px}.facts .metric{font-size:15px}
+}
+@media(max-width:640px){
+  .identity svg{width:31px;height:31px}.identity{gap:7px}h1{font-size:22px}
+  .optional,#dataset,.actions>button>svg{display:none}
+  .actions{gap:6px}header{gap:8px;padding:14px 0}
+  .actions button{padding:0 10px;font-size:13px;min-height:37px}
+  #choices{width:100%;gap:2px;justify-content:space-between}
+  #choices button{padding:0 6px;font-size:13px;flex:auto}
+  .switch{margin:12px 0}
+  .diagnosis,.facts{padding:18px}.facts{padding-top:0}
+  #message{font-size:15px}#fix{margin-top:12px}
+  .legend,.caption{gap:11px;font-size:13px;padding:14px 14px 0}.key{gap:5px}.key i{width:15px}
+  .legend label{gap:4px}.legend input{width:15px;height:15px}
+  .caption{font-size:12px;padding:0 14px 13px}
+  #map{margin:9px 0}.trips{padding:0 18px}.tripline{font-size:13px;gap:3px 4px}
+  .triphead>span{font-size:13px}footer{display:block}footer span{display:block;margin:5px 0}
+  form{padding:18px}textarea{font-size:16px}
+}
+@media(max-width:375px){.identity svg{width:25px;height:25px}h1{font-size:19px}.actions button{padding-inline:7px;font-size:12px}#choices button,.legend{font-size:12px}.caption{font-size:11px}#choices button{padding:0 4px}h2{font-size:25px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{body{background:white}main{width:100%}.actions,#choices,#fix,.legend label,dialog,footer,details{display:none}.sheet{display:grid;grid-template-columns:58% 42%;break-inside:avoid}*{print-color-adjust:exact}}
+
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="identity">
+    <svg width="41" height="41" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="12" fill="#122f41"/><path d="M20 9c-6.7 0-11.1 4.5-11.1 11.1 0 6.2 5.4 10.7 11.1 10.7 6.2 0 11.2-4.5 11.2-10.7 0-6.6-4.8-11.1-11.2-11.1Z M28 28l7 7" fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round"/><path d="m15 23 5-6 5.5 5" stroke="#58ebcd" stroke-width="2.5" fill="none" stroke-linejoin="round"/><g fill="#58ebcd"><circle cx="15" cy="23" r="2.2"/><circle cx="25.5" cy="22" r="2.2"/></g></svg>
+    <h1>RouteLens</h1>
+    <span>Dispatch audit</span>
+  </div>
+  <div class="actions">
+    <button id="edit"><svg viewBox="0 0 24 24"><path d="M9 4H4v16h5M15 4h5v16h-5M12 10v4"/></svg><span>Paste JSON</span></button>
+    <button class="strong" id="download"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Export <span class="optional">report</span></span></button>
+  </div>
+</header>
+<div class="switch">
+  <div role="group" aria-label="Sample plans" id="choices">
+    <button data-plan="omission" aria-pressed="true">Missed order</button>
+    <button data-plan="rounding" aria-pressed="false">Just short</button>
+    <button data-plan="capacity" aria-pressed="false">Overload</button>
+    <button data-plan="valid" aria-pressed="false">Feasible</button>
+  </div>
+  <span id="dataset">Harbor sample</span>
+</div>
+<section class="sheet" aria-label="Dispatch comparison">
+  <div class="plot">
+    <div class="legend">
+      <span class="key"><i></i>Van 1</span><span class="key second"><i></i>Van 2</span>
+      <label><input type="checkbox" id="overlay"> Show baseline</label>
+    </div>
+    <div id="map"></div>
+    <div class="caption"><span id="scale"></span><span id="mapnote"></span></div>
+  </div>
+  <div class="trips" id="trips"></div>
+  <div class="diagnosis" aria-live="polite" aria-atomic="true">
+    <div id="flag"></div>
+    <h2 id="verdict"></h2>
+    <p id="message"></p>
+    <button id="fix"></button>
+  </div>
+  <div class="facts">
+    <h3>Route check</h3>
+    <dl id="metrics"></dl>
+    <div id="loads"></div>
+  </div>
+</section>
+<details id="method">
+  <summary>How we checked this route</summary>
+  <div class="inside">
+    <ol>
+      <li>Match each order ID exactly once across all trips. Check the baseline too. Quoted IDs preserve leading zeros.</li>
+      <li>Allow up to two nonempty trips carrying at most 10 units each. One van cannot borrow unused space from the other.</li>
+      <li>Start and finish at the depot. On the fictional grid, round each straight leg to 0.01 km, half up. Compare the total against the positive baseline in integer hundredths. A saving of exactly 2% qualifies.</li>
+    </ol>
+    <p id="math"></p>
+    <p>Open the JSON editor to try other anonymous grid orders. The map omits labels for dense plans. The report includes every ID and every leg. Use road data and real constraints for actual deliveries.</p>
+    <p>Harbor dispatch, edition 1. The offline view uses a copy of three rule pages. The separate Knolo replay checks the retrieval record. The calculation determines whether the plan passes.</p>
+    <details><summary>View rule pages and image pin</summary><pre id="pages"></pre></details>
+  </div>
+</details>
+<footer><span>Runs offline. Inputs stay in this tab.</span><span>Fictional grid · AI-assisted example</span></footer>
+</main>
+<dialog id="editor" aria-labelledby="etitle">
+  <form method="dialog">
+    <div class="dialoghead"><h2 id="etitle">Check a plan</h2><button id="close" type="button" aria-label="Close editor">×</button></div>
+    <p>Use anonymous grid coordinates and quoted IDs. Each order is [id, x, y, load]. Include up to 80 orders. Trips omit the depot. Keep personal data out of the sample.</p>
+    <label for="json">JSON data</label>
+    <textarea id="json" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="50000"></textarea>
+    <p role="alert" id="error"></p>
+    <div class="actions"><button id="example" type="button">Load example</button><button type="submit" class="strong">Run check</button></div>
+  </form>
+</dialog>
+<script id="engine">
+// RouteLens. An order ID stays a string even at a shared doorstep.
+;(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory()
+  else root.RouteLens = factory()
+})(globalThis, function () {
+  'use strict'
+
+  function need(ok, what) {
+    if (!ok) throw new Error(what)
+  }
+  const whole = (n, min, max) => Number.isSafeInteger(n) && n >= min && n <= max
+  const point = p => Array.isArray(p) && p.length === 2 && p.every(n => whole(n, -10000, 10000))
+  const idOK = id => typeof id === 'string' && /^[a-zA-Z0-9_.-]{1,32}$/.test(id)
+  const limit = 80
+
+  function fromRules(pages) {
+    need(Array.isArray(pages) && pages.length === 3, 'Provide all three rule pages')
+    const rows = pages.map(page => {
+      const rule = page.split(/\r?\n/).filter(line => /^HD\d+ /.test(line))
+      need(rule.length === 1, 'Expected one rule per page')
+      return rule[0]
+    }).sort()
+    need(rows[0] === 'HD1 check=manifest occurrence=once identity=exact', 'Unsupported ID rule')
+    const load = /^HD2 check=load vehicles=([1-9]\d*) capacity=([1-9]\d*)$/.exec(rows[1])
+    const cost = /^HD3 check=distance returns=yes metric=euclidean scale=100 minBps=([1-9]\d*)$/.exec(rows[2])
+    need(load && cost, 'Missing or unsupported load or distance rule')
+    const [vans, capacity, minBps] = [load[1], load[2], cost[1]].map(Number)
+    need(whole(vans, 1, limit) && whole(capacity, 1, 100000) && whole(minBps, 1, 10000),
+      'Values outside supported rule range')
+    return Object.freeze({vans, capacity, minBps})
+  }
+
+  // All sides are integers. At the stated coordinate bounds even 4*s fits exactly.
+  function leg(a, b) {
+    const s = 10000 * ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2)
+    const k = Math.floor(Math.sqrt(s))
+    return 4 * s >= (2 * k + 1) ** 2 ? k + 1 : k
+  }
+
+  function audit(doc, candidate, rules) {
+    need(doc && point(doc.depot), 'Use two integer depot coordinates within ±10000')
+    need(Array.isArray(doc.orders) && whole(doc.orders.length, 1, limit), 'Use 1–80 orders')
+    const orders = new Map()
+    for (const row of doc.orders) {
+      need(Array.isArray(row) && row.length === 4, 'Each order needs [ID, x, y, load]')
+      const [id, x, y, load] = row
+      need(idOK(id), 'Order IDs must be quoted strings of 1–32 letters, digits, dots, underscores or hyphens')
+      need(!orders.has(id), 'Duplicate ID in the manifest — ' + id)
+      need(point([x, y]) && whole(load, 1, 100000), 'Invalid coordinates or load for ' + id)
+      orders.set(id, {xy:[x,y], load})
+    }
+
+    function inspect(plan) {
+      need(Array.isArray(plan) && plan.length <= limit, 'Provide an array of up to 80 trips')
+      const issues = []
+      const issue = (rule, detail) => issues.push({rule, detail})
+      const seen = new Set()
+      const unknown = new Set()
+      const repeated = new Set()
+      let count = 0
+      if (plan.length > rules.vans) issue('HD2', 'Too many trips — ' + plan.length)
+      if (!plan.length) issue('HD2', 'No trips')
+      const trips = plan.map((ids,i) => {
+        need(Array.isArray(ids) && (count += ids.length) <= 2 * limit, 'Use at most 160 visits across trips')
+        if (!ids.length) issue('HD2', 'Empty trip ' + (i + 1))
+        let load = 0
+        const path = [doc.depot]
+        let complete = true
+        for (const id of ids) {
+          need(idOK(id), 'Trip IDs must be quoted strings in the same format as order IDs')
+          if (seen.has(id)) repeated.add(id)
+          seen.add(id)
+          const order = orders.get(id)
+          if (!order) {
+            unknown.add(id)
+            complete = false
+            continue
+          }
+          path.push(order.xy)
+          load += order.load
+        }
+        // No fabricated shortcuts through unknown visits.
+        if (!complete) return {load:null, length:null, legs:null}
+        if (load > rules.capacity) issue('HD2', 'Van ' + (i + 1) + ' carries ' + load + ' of ' + rules.capacity)
+        path.push(doc.depot)
+        const legs = path.slice(1).map((to,j) => leg(path[j], to))
+        return {load, length:legs.reduce((s,n)=>s+n, 0), legs}
+      })
+      const missing = [...orders.keys()].filter(id => !seen.has(id))
+      if (missing.length) issue('HD1', 'Missing — ' + missing.join(', '))
+      if (unknown.size) issue('HD1', 'Unknown — ' + [...unknown].join(', '))
+      if (repeated.size) issue('HD1', 'Repeated — ' + [...repeated].join(', '))
+      const length = unknown.size ? null : trips.reduce((s,t)=>s+t.length, 0)
+      return {length, trips, missing, distinct:orders.size - missing.length, issues}
+    }
+
+    const baseline = inspect(doc.baseline)
+    if (baseline.length === 0) baseline.issues.push({rule:'HD3', detail:'Baseline has zero distance'})
+    const plan = inspect(candidate)
+    const issues = [...baseline.issues.map(i=>({...i,detail:'Baseline · ' + i.detail})), ...plan.issues]
+    const b = baseline.length
+    const c = plan.length
+    const ceiling = baseline.issues.length ? null : Math.floor(b * (10000 - rules.minBps) / 10000)
+    const margin = ceiling === null || c === null ? null : (b - c) * 10000 - b * rules.minBps
+    if (margin !== null && margin < 0) issues.push({rule:'HD3',detail:'Below the minimum distance saving'})
+    return {ok:issues.length === 0, baseline, plan, ceiling, margin, issues}
+  }
+
+  return Object.freeze({audit, fromRules, leg})
+})
+</script>
+<script id="fixture" type="application/json">{"sample":{"depot":[0,0],"orders":[["W1",-8,3,2],["0012",-10,-4,1],["12",-10,-4,2],["W3",-3,-6,2],["W4",-2,3,3],["E1",3,-3,2],["E2",8,-5,3],["E3",8,4,3],["E4",3,3,2]],"baseline":[["W1","0012","12","W3","W4"],["E2","E3","E4","E1"]],"plans":{"omission":[["W3","0012","W1","W4"],["E4","E3","E2","E1"]],"rounding":[["W3","0012","12","W1","W4"],["E4","E1","E3","E2"]],"capacity":[["W3","0012","12","W1","W4","E4"],["E3","E2","E1"]],"valid":[["W3","0012","12","W1","W4"],["E4","E3","E2","E1"]]}},"pages":["# Harbor dispatch · 1 of 3 · Who is owed a delivery?\n\nHarbor dispatch release policy, edition 1. Fictional training data. Apache-2.0.\n\nRule HD1. A run must serve each manifest order exactly once across all vans. Enforce case-sensitive string IDs with no trimming or number conversion. Two orders may have identical coordinates. No trip can substitute one order for another, even at the same doorstep. An unknown, missing or repeated ID blocks release. Validate the baseline too. A broken baseline cannot support a savings claim.\n\nHD1 check=manifest occurrence=once identity=exact\n","# Harbor dispatch · 2 of 3 · Which van can carry it?\n\nHarbor dispatch release policy, edition 1. Fictional training data. Apache-2.0.\n\nRule HD2. Use at most two nonempty routes. Each route is a single van trip. A van leaves with every parcel assigned to that trip and makes no pickups or reloads. Sum the manifest loads for its stops, including co-located orders. A load of 10 units is allowed. A load above 10 blocks release even when the other van has room. This check applies equally to the baseline and the candidate.\n\nHD2 check=load vehicles=2 capacity=10\n","# Harbor dispatch · 3 of 3 · How much shorter is the trip?\n\nHarbor dispatch release policy, edition 1. Fictional training data. Apache-2.0.\n\nRule HD3. Add the depot before and after each route. On this synthetic grid one unit is one kilometre. Use Euclidean distance. Round each leg to the nearest 0.01 km, half up. Sum integer hundredths over all routes. A valid baseline must have positive length B. A feasible candidate of length C passes only when 10000 times (B minus C) is at least 200 times B. This is a 2% minimum. Never compare rounded display percentages. Shorter distance cannot waive the manifest or van checks.\n\nHD3 check=distance returns=yes metric=euclidean scale=100 minBps=200\n"],"pin":{"sha256":"4535ceba125c98a7fed185e40a010dfb03ba81bdd79e22a8df5e22b1b863887d","stateRoot":"sha256-d001a84c7dd9da93a05033c71499ca6e464c2e64f7c16329dba1ce3f130cabd9"}}</script>
+<script>
+'use strict'
+const el = id=>document.getElementById(id)
+const {sample,pages,pin} = JSON.parse(el('fixture').textContent)
+const rules = RouteLens.fromRules(pages)
+const palette = ['#007b74','#644ac4']
+const km = n=>n===null?'Unavailable':(n/100).toFixed(2)+' km'
+const choices = Array.from(document.querySelectorAll('button[data-plan]'))
+const empty = '<span class="hub">Depot</span>'
+const arrow = '<i aria-hidden="true">→</i>'
+let active, imported, lastReport
+const wording = {
+  omission:['Order 12 is missing.', 'Orders 0012 and 12 share a doorstep. This route visits the address but leaves one order off the list.', 'Add order 12 and recheck','valid'],
+  rounding:['10 metres short.', 'The saving looks like 2.00% at two decimals. The route saves 1.99884958% before display rounding. The longest qualifying route is 68.14 km.', 'Try the shorter plan','valid'],
+  capacity:['Van 1 is overloaded.', 'Both vans together can carry 20 units. Moving order E4 to Van 1 puts 12 units in a van that can carry only 10.', 'Return E4 to Van 2','valid'],
+  valid:['All 9 orders fit.', 'Delivering 12 alongside 0012 adds no distance. Both vans are exactly full, and the plan clears the 2% target.', 'Remove order 12 and recheck','omission']
+}
+const symbol = ok=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+
+  (ok?'<circle cx="12" cy="12" r="9.5"/><path d="m7 12 3 3 7-7"/>':
+  '<path d="M12 3 2 21h20Z M12 10v4m0 3v.1"/>')+'</svg>'
+const map = (doc, plan, result, handmade) => {
+  const width = 740, height = 420, depot = doc.depot
+  const points = new Map(doc.orders.map(([id,x,y])=>[id,[x,y]]))
+  const places = [depot,...points.values()]
+  const xs = places.map(p=>p[0]), ys = places.map(p=>p[1])
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys)
+  const ratio = Math.min(572 / Math.max(1,maxX-minX),284 / Math.max(1,maxY-minY))
+  const project = ([x,y])=> [width/2+ratio*(x-(minX+maxX)/2),height/2-ratio*(y-(minY+maxY)/2)]
+  const step = [1,2,5,10,20,50,100,200,500,1000,2000,5000,10000].find(n=>n*ratio>=27)
+  const size = step*ratio
+  const [cx,cy] = project(depot)
+  el('scale').textContent = 'Grid step ' + step + ' km'
+  const dense = points.size > 12
+  el('mapnote').textContent = result.plan.length===null ? 'Unknown visits break the line' :
+    dense ? 'See trip lists for all IDs' : 'Trips return to the depot'
+  let svg = '<svg viewBox="0 0 740 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="svgtitle svgdesc">'
+  svg += '<title id="svgtitle">Delivery route map</title><desc id="svgdesc">Stops use fictional coordinates. The trip lists below give the visit order.</desc>'
+  svg += '<defs><pattern id="metric" x="'+cx+'" y="'+cy+'" width="'+size+'" height="'+size+'" patternUnits="userSpaceOnUse"><path d="M '+size+' 0 H 0 V '+size+'" stroke="#bfd3db" stroke-width="1.3" opacity=".78" fill="none"/></pattern>'
+  svg += '<linearGradient id="fade" x2="0" y2="1"><stop stop-color="white" stop-opacity="0"/><stop offset=".11" stop-color="white"/><stop offset=".89" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient><mask id="grid"><rect width="740" height="420" fill="url(#fade)"/></mask></defs>'
+  svg += '<rect width="740" height="420" fill="url(#metric)" mask="url(#grid)"/>'
+  const paths = (routes,past) => {
+    let under = '', lines = '', arrows = ''
+    routes.forEach((van,i)=>{
+      const ps = [depot,...van.map(k=>points.get(k)),depot]
+      const tint = past?'#75899b':palette[i%2]
+      for (let j=1; j<ps.length; j++) {
+        if (!ps[j-1] || !ps[j]) continue
+        const a = project(ps[j-1]), b = project(ps[j])
+        const len = Math.hypot(b[0]-a[0],b[1]-a[1])
+        if (!len) continue
+        const d = 'M'+a+'L'+b
+        if (!past) under += '<path d="'+d+'" stroke="#fafcfd" stroke-width="10"/>'
+        lines += '<path d="'+d+'" stroke="'+tint+'" '+(past?'stroke-dasharray="8 9" stroke-width="4"':'stroke-width="6"')+'/>'
+        if (!past && len>70 && !dense) {
+          const mid = a.map((v,k)=>v+(b[k]-v)*.53)
+          const angle = Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI
+          arrows += '<path d="M-6 -7L5 0 -6 7" transform="translate('+mid+') rotate('+angle+')" stroke="'+tint+'" stroke-width="4.8"/>'
+        }
+      }
+    })
+    return '<g fill="none" stroke-linejoin="round" stroke-linecap="round">'+under+lines+arrows+'</g>'
+  }
+  if(el('overlay').checked) svg+=paths(doc.baseline,true)
+  svg+=paths(plan,false)
+  const clusters = new Map()
+  for (const [id,xy] of points) {
+    const k = String(xy)
+    if(!clusters.has(k)) clusters.set(k,[])
+    clusters.get(k).push(id)
+  }
+  const missing = new Set(result.plan.missing)
+  const dot = (x,y,r,fill,stroke='none',sw=0) => '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'"/>'
+  const text = (x,y,str,color,size=20) => '<text x="'+x+'" y="'+y+'" fill="'+color+'" font-size="'+size+'" text-anchor="middle" font-weight="700" style="paint-order:stroke;stroke-width:6;stroke:#eef5f6;stroke-linejoin:round">'+str+'</text>'
+  let labels = ''
+  for (const ids of clusters.values()) {
+    const [x,y] = project(points.get(ids[0]))
+    const lost = ids.some(k=>missing.has(k))
+    const van = plan.findIndex(row=>row.some(k=>ids.includes(k)))
+    const color = lost ? '#bd4519' : palette[van%2]
+    svg+='<g><title>'+ids.join(', ')+(lost?' · Missing a delivery':'')+'</title>'
+    if(lost) svg+=dot(x,y,25,'#f8dccc','#ed9e7a',1.5)
+    if(ids.length>1 && !lost) svg+=dot(x,y,20,'#d2f1ed',color,1.5)
+    svg+=dot(x,y,dense?7:12,'white',color,dense?3:5)
+    if(lost)svg+='<path d="M'+(x-4)+' '+y+'h8" stroke="'+color+'" stroke-width="4" stroke-linecap="round"/>'
+    svg+='</g>'
+    if(!handmade && ids.length===2){
+      labels+='<g transform="translate('+(x-80)+' '+(y+32)+')"><rect width="160" height="43" rx="10" fill="#fff" stroke="'+color+'" stroke-width="2.2"/>'
+      labels+='<text x="80" y="29" text-anchor="middle" font-size="22" font-weight="720" fill="#193345">0012<tspan fill="#6a8393"> + </tspan><tspan fill="'+color+'">12</tspan></text>'
+      if(lost) labels+='<path d="M109 21H140" stroke="'+color+'" stroke-width="3"/>'
+      labels+='</g>'
+    } else if (!dense && ids.join('/').length<=9) {
+      const offset = y<cy?-25:41
+      labels += text(x,y+offset,ids.join('/'),lost?color:'#223b4c',21)
+    }
+  }
+  svg+='<g transform="translate('+cx+' '+cy+')"><rect x="-20" y="-20" width="40" height="40" rx="10" fill="#152f42" stroke="#fff" stroke-width="3"/><path d="m-11 8V-4L0-11 11-4V8M-6 9V-1H6V9M-6 4H6" stroke="white" stroke-width="2.6" stroke-linejoin="round" fill="none"/></g>'
+  svg+=text(cx,cy+47,'Depot','#193748',20)
+  el('map').innerHTML = svg+labels+'</svg>'
+}
+function summary(report,doc,plan,kind){
+  const p = report.plan, b = report.baseline
+  const percent = report.margin === null ? null : (b.length-p.length)*100/b.length
+  const saving = percent===null?'Unavailable':percent.toFixed(6)+'%'
+  const close = percent!==null && (Math.abs(percent-2)<.01 || Number(percent.toFixed(2))===2)
+  const exact = report.margin===null ? 'A valid baseline and known visits are required for a distance comparison.' :
+    'In hundredths of a kilometre, ('+b.length+' − '+p.length+') × 10,000 − '+b.length+' × 200 = '+report.margin+'. A nonnegative value clears the distance rule.'
+  el('math').textContent = exact
+  const parts = wording[kind] || [report.ok?'Plan passes.':'Check the plan.',
+    report.ok ? 'Every order is covered. The van loads fit and the route meets the distance target.' : report.issues.map(i=>i.detail).join(' · '),
+    'Edit this plan',null]
+  el('flag').className = report.ok?'ok':''
+  el('flag').innerHTML = symbol(report.ok) + (report.ok?'Checks passed':'Hold for review')
+  el('verdict').textContent = parts[0]
+  el('message').textContent = parts[1]
+  el('fix').textContent = parts[2]
+  el('fix').onclick = ()=>parts[3]?render(parts[3]):openEditor()
+  const issues = new Set(report.issues.map(i=>i.rule))
+  const stats = [
+    ['Orders served',p.distinct+' of '+doc.orders.length,issues.has('HD1')],
+    ['Baseline',km(b.length),!!b.issues.length],
+    ['Proposed route',km(p.length),false],
+    ['Saving in distance',percent===null?'Unavailable':percent.toFixed(close?6:2)+'%',issues.has('HD3')],
+    ['Minimum saving',(rules.minBps/100)+'%',false]
+  ]
+  el('metrics').innerHTML = stats.map(([label,value,flag])=>'<div class="metric"><dt>'+label+'</dt><dd class="'+(flag?'warn':'')+'">'+value+'</dd></div>').join('')
+  el('loads').innerHTML = p.trips.map(({load},i)=>
+    '<div class="load '+(i%2?'two ':'')+(load>rules.capacity?'warn':'')+'"><div><span>Van '+(i+1)+' load</span><span>'+(load===null?'Unknown':load+' / '+rules.capacity+' units')+'</span></div><div class="bar" aria-hidden="true">'+
+    Array.from({length:rules.capacity},(_,j)=>'<i class="'+(j<load?'full':'')+'"></i>').join('')+'</div></div>').join('')
+  el('trips').innerHTML = plan.map((van,i)=>{
+    const chain = van.map(id=>'<span>'+id+'</span>')
+    if(kind==='omission' && i===0)chain.splice(2,0,'<b>12 missing</b>')
+    return '<div class="trip '+(i%2?'two':'')+'"><div class="triphead"><strong class="van">Van '+(i+1)+'</strong><span>'+km(p.trips[i].length)+'</span></div><div class="tripline">'+[empty,...chain,empty].join(arrow)+'</div></div>'
+  }).join('')
+  lastReport = {
+    title:'RouteLens dispatch audit', data:kind==='custom'?'local input':'fictional example · '+kind,
+    decision:report.ok?'PASS':'HOLD', issues:report.issues, proposed:km(p.length),
+    baseline:km(b.length), distanceSaving:saving, longestAllowed:km(report.ceiling), arithmetic:exact,
+    rules,ruleImage:pin,unit:'All leg lengths and totals below use 0.01 km. Trips start and end at the depot.',
+    input:{depot:doc.depot,orders:doc.orders,baseline:doc.baseline,candidate:plan}, calculation:report
+  }
+}
+function render(kind){
+  const custom = kind==='custom'
+  const doc = custom ? imported : sample
+  const plan = custom ? doc.candidate : sample.plans[kind]
+  const report = RouteLens.audit(doc,plan,rules)
+  active = kind
+  choices.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.plan===kind)))
+  el('dataset').textContent = (custom?'Local JSON':'Harbor sample')+' · '+doc.orders.length+' orders'
+  summary(report,doc,plan,kind)
+  map(doc,plan,report,custom)
+}
+function example(){
+  const {depot,orders,baseline,plans} = sample
+  return {depot,orders,baseline,candidate:plans.omission}
+}
+function openEditor(){
+  el('json').value = JSON.stringify(imported || lastReport.input,null,2)
+  el('error').textContent = ''
+  el('editor').showModal()
+  el('json').focus()
+}
+el('editor').querySelector('form').onsubmit = ev=>{
+  ev.preventDefault()
+  try {
+    const doc = JSON.parse(el('json').value)
+    if (!doc || typeof doc!=='object' || Array.isArray(doc) ||
+       Object.keys(doc).sort().join('|') !== 'baseline|candidate|depot|orders') {
+      throw Error('Use the four fields in the example. Keep depot, orders, baseline and candidate.')
+    }
+    RouteLens.audit(doc,doc.candidate,rules)
+    imported = doc
+    render('custom')
+    el('editor').close()
+  } catch(err) {
+    el('error').textContent = err instanceof SyntaxError ? 'Check the JSON syntax, including quotes and commas.' : err.message
+    el('json').focus()
+  }
+}
+el('close').onclick = ()=>el('editor').close()
+el('edit').onclick = openEditor
+el('example').onclick = ()=>{
+  el('json').value = JSON.stringify(example(),null,2)
+  el('error').textContent = ''
+}
+el('download').onclick = ()=>{
+  const u = URL.createObjectURL(new Blob([JSON.stringify(lastReport,null,2)+'\n'],{type:'application/json'}))
+  const a = document.createElement('a')
+  a.download = 'route-audit-'+active+'.json'
+  a.href = u
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(()=>URL.revokeObjectURL(u),5000)
+}
+choices.forEach(b=>b.onclick=()=>render(b.dataset.plan))
+el('overlay').onchange = ()=>render(active)
+el('pages').textContent = pages.join('\n')+'\n'+JSON.stringify(pin,null,2)
+render('omission')
+
+</script>
+</body>
+</html>
