@@ -1,0 +1,84 @@
+{
+  "fixtureSha256": "7ea94764dad6ebcad3496b6166f59e48b7852213989aec37ba322118e411e966",
+  "unit": "0.01 km",
+  "query": "harbor dispatch release policy",
+  "objectIds": [
+    "sha256-b3bec1d032034b2b3f9a6b612c5dc32e98ede38513c8deb8928609d896630b96",
+    "sha256-f13270d8c73ff2910f94f8fd13ffc2e742aa67d81f56a5b9c0b6e3e8bcbe8d49",
+    "sha256-a14d4fc6b61cb4d4471f40ec36de88b344d9b148c1ea08d4510b8f6fd8e9dbca"
+  ],
+  "rules": {
+    "vans": 2,
+    "capacity": 10,
+    "minBps": 200
+  },
+  "decisions": {
+    "omission": {
+      "ok": false,
+      "baseline": 6954,
+      "candidate": 5885,
+      "ceiling": 6814,
+      "margin": 9299200,
+      "orders": 8,
+      "loads": [
+        8,
+        10
+      ],
+      "issues": [
+        {
+          "rule": "HD1",
+          "detail": "Missing — 12"
+        }
+      ]
+    },
+    "rounding": {
+      "ok": false,
+      "baseline": 6954,
+      "candidate": 6815,
+      "ceiling": 6814,
+      "margin": -800,
+      "orders": 9,
+      "loads": [
+        10,
+        10
+      ],
+      "issues": [
+        {
+          "rule": "HD3",
+          "detail": "Below the minimum distance saving"
+        }
+      ]
+    },
+    "capacity": {
+      "ok": false,
+      "baseline": 6954,
+      "candidate": 6408,
+      "ceiling": 6814,
+      "margin": 4069200,
+      "orders": 9,
+      "loads": [
+        12,
+        8
+      ],
+      "issues": [
+        {
+          "rule": "HD2",
+          "detail": "Van 1 carries 12 of 10"
+        }
+      ]
+    },
+    "valid": {
+      "ok": true,
+      "baseline": 6954,
+      "candidate": 5885,
+      "ceiling": 6814,
+      "margin": 9299200,
+      "orders": 9,
+      "loads": [
+        10,
+        10
+      ],
+      "issues": []
+    }
+  }
+}
